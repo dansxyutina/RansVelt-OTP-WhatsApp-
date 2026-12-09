@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # ╔══════════════════════════════════════╗
-# ║      RANSVELT OTP WHATSAPP v1.0      ║
-# ║       Developer: Nethraven AI        ║
+# ║      RANSVELT OTP WHATSAPP v1.1      ║
+# ║       Powered by Nethraven AI        ║
 # ╚══════════════════════════════════════╝
 
 import requests
 import json
+import os
 import time
 import random
 import sys
@@ -13,18 +14,15 @@ from colorama import Fore, Style, init
 
 init(autoreset=True)
 
-# ================== LOAD CONFIG ==================
-try:
+# ================== LOAD CONFIG (opsional) ==================
+DEFAULT_JUMLAH = 10
+DEFAULT_DELAY  = 3
+
+if os.path.exists("config.json"):
     with open("config.json") as f:
         config = json.load(f)
-except FileNotFoundError:
-    print(Fore.RED + "[!] config.json tidak ditemukan!")
-    sys.exit(1)
-
-TARGET  = config.get("target", "")
-JUMLAH  = int(config.get("jumlah_spam", 10))
-DELAY   = int(config.get("delay", 3))
-MODE    = config.get("mode", "random")
+    DEFAULT_JUMLAH = int(config.get("jumlah_spam", 10))
+    DEFAULT_DELAY  = int(config.get("delay", 3))
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 "
@@ -58,58 +56,86 @@ API_LIST = {
 def banner():
     print(Fore.CYAN + Style.BRIGHT + """
 ╔═══════════════════════════════════════╗
-║   ⚡ RANSVELT OTP WHATSAPP ⚡ v1.0     ║
+║   ⚡ RANSVELT OTP WHATSAPP ⚡ v1.1     ║
 ║        Powered by Nethraven AI        ║
 ╚═══════════════════════════════════════╝
 """)
 
-# ================== VALIDASI NOMOR ==================
-def validasi_no(no):
-    if not no.startswith("62"):
-        return False
-    if not no.isdigit():
-        return False
-    return True
+# ================== INPUT TARGET ==================
+def input_target():
+    while True:
+        no = input(Fore.YELLOW + "[?] Masukkan nomor target (62xxx): ").strip()
+
+        if not no.isdigit():
+            print(Fore.RED + "[!] Nomor harus angka semua!\n")
+            continue
+        if not no.startswith("62"):
+            print(Fore.RED + "[!] Awali dengan 62 (contoh: 628123456789)\n")
+            continue
+        return no
+
+def input_jumlah():
+    try:
+        val = input(Fore.YELLOW + f"[?] Jumlah kirim (default {DEFAULT_JUMLAH}): ").strip()
+        return int(val) if val else DEFAULT_JUMLAH
+    except ValueError:
+        return DEFAULT_JUMLAH
+
+def input_delay():
+    try:
+        val = input(Fore.YELLOW + f"[?] Delay/detik (default {DEFAULT_DELAY}): ").strip()
+        return int(val) if val else DEFAULT_DELAY
+    except ValueError:
+        return DEFAULT_DELAY
 
 # ================== PROSES ==================
-def main():
-    banner()
+def kirim_otp(target, jumlah, delay):
+    mode = input(Fore.YELLOW + "[?] Mode [1=random / 2=all]: ").strip()
+    mode = "all" if mode == "2" else "random"
 
-    if not validasi_no(TARGET):
-        print(Fore.RED + "[!] Format nomor salah! Gunakan format 62xxx (contoh: 628123456789)")
-        sys.exit(1)
-
-    pilihan_api = list(API_LIST.values()) if MODE == "all" else None
-
-    print(Fore.YELLOW + f"[*] Target : {TARGET}")
-    print(Fore.YELLOW + f"[*] Mode   : {MODE.upper()}")
-    print(Fore.YELLOW + f"[*] Jumlah : {JUMLAH}x")
-    print(Fore.YELLOW + f"[*] Delay  : {DELAY}s\n")
-    print(Fore.CYAN + "-" * 45)
+    print(Fore.CYAN + "\n[*] Target : " + target)
+    print("[*] Mode   : " + mode.upper())
+    print(f"[*] Jumlah : {jumlah}x")
+    print(f"[*] Delay  : {delay}s")
+    print("-" * 45 + "\n")
 
     sukses, gagal = 0, 0
-    for i in range(1, JUMLAH + 1):
-        if MODE == "all":
-            apis = pilihan_api
-        else:
-            apis = [random.choice(list(API_LIST.values()))]
+    for i in range(1, jumlah + 1):
+        apis = list(API_LIST.values()) if mode == "all" else [random.choice(list(API_LIST.values()))]
 
         for api in apis:
             try:
-                if api(TARGET):
+                if api(target):
                     sukses += 1
-                    print(Fore.GREEN + f"[{i}/{JUMLAH}] ✅ Terkirim via {api.__name__}")
+                    print(Fore.GREEN + f"[{i}/{jumlah}] ✅ Terkirim via {api.__name__}")
                 else:
                     gagal += 1
-                    print(Fore.RED + f"[{i}/{JUMLAH}] ❌ Gagal ({api.__name__})")
+                    print(Fore.RED + f"[{i}/{jumlah}] ❌ Gagal ({api.__name__})")
             except Exception as e:
                 gagal += 1
-                print(Fore.RED + f"[{i}/{JUMLAH}] ❌ Error ({api.__name__}): {e}")
+                print(Fore.RED + f"[{i}/{jumlah}] ❌ Error ({api.__name__})")
 
-        time.sleep(DELAY)
+        time.sleep(delay)
 
-    print(Fore.CYAN + "-" * 45)
-    print(Fore.GREEN + Style.BRIGHT + f"\n[✓] SELESAI → Sukses: {sukses} | Gagal: {gagal}\n")
+    print("\n" + "-" * 45)
+    print(Fore.GREEN + Style.BRIGHT + f"[✓] SELESAI → Sukses: {sukses} | Gagal: {gagal}\n")
+
+# ================== MAIN ==================
+def main():
+    banner()
+
+    # Loop utama biar bisa ganti target tanpa restart
+    while True:
+        target = input_target()
+        jumlah = input_jumlah()
+        delay  = input_delay()
+        kirim_otp(target, jumlah, delay)
+
+        ulang = input(Fore.CYAN + "[?] Ulangi dengan target lain? [y/n]: ").strip().lower()
+        if ulang != "y":
+            print(Fore.CYAN + "\n[•] Makasih udah pakai RansVelt OTP WhatsApp! 👋\n")
+            break
+        print("\n")
 
 if __name__ == "__main__":
     main()
