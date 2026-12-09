@@ -1,0 +1,7 @@
+{
+    "target": "628xxxxxxxxxx",
+    "jumlah_spam": 10,
+    "delay": 3,
+    "mode": "random",
+    "proxy": null
+}
